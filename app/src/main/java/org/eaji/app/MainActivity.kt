@@ -1,0 +1,116 @@
+package org.eaji.app
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.webkit.*
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import org.eaji.app.push.Tokens
+
+/**
+ * Eaji natif : le site eaji.org dans une WebView (les mises à jour du site restent instantanées).
+ * La page sait qu'elle est dans l'application grâce à window.EajiNative (voir NativeBridge).
+ */
+class MainActivity : AppCompatActivity() {
+    companion object { const val HOME = "https://eaji.org/" ; var current: MainActivity? = null }
+
+    lateinit var web: WebView
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingPermission: PermissionRequest? = null
+
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val cb = fileCallback; fileCallback = null
+        cb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
+    }
+    private val askMedia = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        val req = pendingPermission; pendingPermission = null
+        if (req == null) return@registerForActivityResult
+        val ok = req.resources.filter {
+            (it == PermissionRequest.RESOURCE_VIDEO_CAPTURE && granted[Manifest.permission.CAMERA] != false) ||
+            (it == PermissionRequest.RESOURCE_AUDIO_CAPTURE && granted[Manifest.permission.RECORD_AUDIO] != false)
+        }
+        if (ok.isEmpty()) req.deny() else req.grant(ok.toTypedArray())
+    }
+    private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        current = this
+        web = WebView(this)
+        setContentView(web)
+        with(web.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = false      // sonnerie et live sans toucher l'écran
+            allowFileAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            userAgentString = "$userAgentString EajiAndroid/${BuildConfigCompat.versionName(this@MainActivity)}"
+        }
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
+        web.addJavascriptInterface(NativeBridge(this), "EajiNative")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                val host = r.url.host ?: return false
+                if (host == "eaji.org" || host == "www.eaji.org") return false
+                // Paiements, WhatsApp, liens externes : ouverts dans l'application adaptée
+                return try { startActivity(Intent(Intent.ACTION_VIEW, r.url)); true } catch (e: Exception) { false }
+            }
+            override fun onPageFinished(v: WebView, url: String) { Tokens.pushToPage(this@MainActivity) }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                if (request.origin.host != "eaji.org") { request.deny(); return }
+                val need = mutableListOf<String>()
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in request.resources) need += Manifest.permission.CAMERA
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources) need += Manifest.permission.RECORD_AUDIO
+                if (need.all { ContextCompat.checkSelfPermission(this@MainActivity, it) == PackageManager.PERMISSION_GRANTED }) {
+                    runOnUiThread { request.grant(request.resources) }
+                } else { pendingPermission = request; askMedia.launch(need.toTypedArray()) }
+            }
+            override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                fileCallback?.onReceiveValue(null); fileCallback = cb
+                return try { pickFiles.launch(p.createIntent().putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)); true }
+                catch (e: Exception) { fileCallback = null; false }
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { if (web.canGoBack()) web.goBack() else finish() }
+        })
+        if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        web.loadUrl(urlFor(intent))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val go = intent.getStringExtra("go")
+        if (go != null) web.evaluateJavascript("window.openNotification && openNotification(${org.json.JSONObject.quote(go)})", null)
+        else if (intent.data != null) web.loadUrl(urlFor(intent))
+    }
+
+    /** Lien eaji.org, notification touchée (?go=…) ou ouverture normale. */
+    private fun urlFor(i: Intent?): String {
+        i?.getStringExtra("go")?.let { return HOME + "?go=" + Uri.encode(it) }
+        val d = i?.data
+        if (d != null && (d.host == "eaji.org" || d.host == "www.eaji.org")) return d.toString()
+        return HOME
+    }
+
+    override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
+}
+
+object BuildConfigCompat {
+    fun versionName(a: android.content.Context): String =
+        try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "2" } catch (e: Exception) { "2" }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Eaji</string>
+    <string name="canal_appels">Appels</string>
+    <string name="canal_notifs">Notifications</string>
+    <string name="repondre">Répondre</string>
+    <string name="refuser">Refuser</string>
+    <string name="appel_manque">Appel manqué</string>
+</resources>
