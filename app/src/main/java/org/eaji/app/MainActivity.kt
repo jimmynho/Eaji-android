@@ -20,7 +20,11 @@ import org.eaji.app.push.Tokens
  * La page sait qu'elle est dans l'application grâce à window.EajiNative (voir NativeBridge).
  */
 class MainActivity : AppCompatActivity() {
-    companion object { const val HOME = "https://eaji.org/" ; var current: MainActivity? = null }
+    companion object {
+        const val HOME = "https://eaji.org/"
+        var current: MainActivity? = null
+        @Volatile var visible = false   // Eaji affiché à l'écran en ce moment
+    }
 
     lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -107,7 +111,16 @@ class MainActivity : AppCompatActivity() {
         return HOME
     }
 
-    override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
+    override fun onResume() { super.onResume(); visible = true }
+    override fun onPause() { visible = false; super.onPause() }
+
+    /** Notification reçue pendant qu'Eaji est ouvert : transmise à la page (événement « eaji-push »). */
+    fun forwardPush(d: Map<String, String>) {
+        val json = org.json.JSONObject(d as Map<*, *>).toString()
+        runOnUiThread { web.evaluateJavascript("window.dispatchEvent(new CustomEvent('eaji-push',{detail:$json}))", null) }
+    }
+
+    override fun onDestroy() { if (current === this) current = null; visible = false; super.onDestroy() }
 }
 
 object BuildConfigCompat {

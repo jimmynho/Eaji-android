@@ -28,6 +28,11 @@ class EajiMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(m: RemoteMessage) {
         val d = m.data
+        // Décroché ou refusé sur un autre appareil : on arrête de sonner, sans « appel manqué ».
+        if (d["kind"] == "appel_stop") { RingingService.stopIfSameCall(this, d["tag"]); return }
+        // Eaji est ouvert à l'écran : la page prévient elle-même (sonnerie, cloche), comme sw.js pour le site.
+        val page = MainActivity.current
+        if (page != null && MainActivity.visible && d["tag"] != "test") { page.forwardPush(d); return }
         when (d["kind"]) {
             "appel" -> RingingService.start(this, d)
             "appel_fin" -> RingingService.stopAsMissed(this, d)

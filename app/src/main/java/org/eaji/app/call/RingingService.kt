@@ -30,6 +30,10 @@ class RingingService : Service() {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
         }
         fun stop(c: Context) { c.stopService(Intent(c, RingingService::class.java)); IncomingCallActivity.closeIfOpen() }
+        fun stopIfSameCall(c: Context, tag: String?) {
+            val cur = currentCall ?: return
+            if (tag == null || cur["tag"] == tag) stop(c)
+        }
         fun stopAsMissed(c: Context, d: Map<String, String>) {
             val cur = currentCall
             if (cur != null && cur["tag"] != null && cur["tag"] != d["tag"]) return // fin d'un autre appel
