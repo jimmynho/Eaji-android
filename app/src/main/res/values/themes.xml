@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Eaji" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="android:statusBarColor">@color/diamant</item>
-        <item name="android:windowBackground">@color/diamant</item>
+        <item name="android:windowBackground">@color/eaji_diamond_light</item>
+        <item name="android:statusBarColor">@color/eaji_diamond_light</item>
+        <item name="android:navigationBarColor">@color/eaji_diamond_light</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
+
+    <!-- Écran d'ouverture : fond diamant, cercle sombre avec « Eaji » -->
     <style name="Theme.Eaji.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/diamant</item>
+        <item name="windowSplashScreenBackground">@color/eaji_diamond</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.Eaji</item>
     </style>
+
     <style name="Theme.Eaji.Call" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/fond_appel</item>
-        <item name="android:statusBarColor">@color/fond_appel</item>
+        <item name="android:windowBackground">@color/eaji_dark</item>
+        <item name="android:statusBarColor">@color/eaji_dark</item>
+        <item name="android:navigationBarColor">@color/eaji_dark</item>
     </style>
 </resources>

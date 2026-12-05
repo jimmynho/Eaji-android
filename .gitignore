@@ -1,6 +1,10 @@
-.gradle/
-build/
-local.properties
+# Ne JAMAIS mettre dans le dépôt : la clé de signature et le fichier Firebase arrivent par les Secrets GitHub.
 *.keystore
 *.jks
-keystore.properties
+app/google-services.json
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml

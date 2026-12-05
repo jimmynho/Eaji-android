@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Couleur « diamant » (bleu glacé, sans jaune) — à valider par Jimmy -->
-    <color name="diamant">#B9E8F5</color>
-    <color name="diamant_fonce">#0E2A3A</color>
-    <color name="fond_appel">#0B1E2B</color>
+    <!-- Couleur « diamant » (bleu glacé, sans jaune) et cercle sombre du logo -->
+    <color name="eaji_diamond">#E6F7FF</color>
+    <color name="eaji_diamond_light">#EEF6FF</color>
+    <color name="eaji_dark">#1B1E29</color>
+    <color name="eaji_blue">#38A9F5</color>
+    <color name="eaji_green">#2EC4B6</color>
+    <color name="eaji_red">#E8304F</color>
 </resources>

@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Eaji</string>
-    <string name="canal_appels">Appels</string>
-    <string name="canal_notifs">Notifications</string>
-    <string name="repondre">Répondre</string>
-    <string name="refuser">Refuser</string>
-    <string name="appel_manque">Appel manqué</string>
+    <string name="channel_general">Notifications Eaji</string>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_calls">Appels entrants</string>
+    <string name="channel_missed">Appels manqués</string>
+    <string name="incoming_audio">Appel audio Eaji</string>
+    <string name="incoming_video">Appel vidéo Eaji</string>
+    <string name="answer">Répondre</string>
+    <string name="decline">Refuser</string>
+    <string name="missed_title">📞 Appel manqué</string>
+    <string name="missed_body">%1$s a essayé de t\'appeler.</string>
+    <string name="someone">Quelqu\'un</string>
+    <string name="offline">Pas de connexion Internet. Vérifie le réseau puis touche pour réessayer.</string>
+    <string name="retry">Réessayer</string>
+    <string name="choose_file">Choisir un fichier</string>
 </resources>
