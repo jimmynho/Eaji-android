@@ -77,7 +77,7 @@ class RingingService : Service() {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val full = PendingIntent.getActivity(this, 1, Intent(this, IncomingCallActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION), flags)
-        val answer = PendingIntent.getBroadcast(this, 2, Intent(this, CallActionReceiver::class.java).setAction(CallActionReceiver.ANSWER), flags)
+        val answer = PendingIntent.getActivity(this, 2, CallActionReceiver.answerIntent(this, d["callId"]), flags)
         val decline = PendingIntent.getBroadcast(this, 3, Intent(this, CallActionReceiver::class.java).setAction(CallActionReceiver.DECLINE), flags)
         val caller = Person.Builder().setName(d["callerName"] ?: d["title"] ?: "Eaji").setImportant(true).build()
         return NotificationCompat.Builder(this, CH_CALL)

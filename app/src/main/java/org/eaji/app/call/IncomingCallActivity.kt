@@ -1,6 +1,5 @@
 package org.eaji.app.call
 
-import android.app.KeyguardManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
@@ -38,8 +37,8 @@ class IncomingCallActivity : AppCompatActivity() {
             setOnClickListener { CallActionReceiver.decline(this@IncomingCallActivity); finish() } }, LinearLayout.LayoutParams(0, 180, 1f).apply { marginEnd = 40 })
         row.addView(Button(this).apply { text = getString(R.string.repondre); setBackgroundColor(Color.parseColor("#1E8E3E")); setTextColor(Color.WHITE)
             setOnClickListener {
-                // Déverrouillage demandé seulement pour répondre (comme WhatsApp)
-                if (Build.VERSION.SDK_INT >= 26) getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this@IncomingCallActivity, null)
+                // Répondre décroche tout de suite, même téléphone verrouillé (l'appel s'affiche par-dessus
+                // l'écran de verrouillage, comme WhatsApp) : plus besoin de déverrouiller ni de toucher « Décrocher ».
                 CallActionReceiver.answer(this@IncomingCallActivity); finish()
             } }, LinearLayout.LayoutParams(0, 180, 1f))
         box.addView(row)

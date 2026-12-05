@@ -12,13 +12,16 @@ class CallActionReceiver : BroadcastReceiver() {
     companion object {
         const val ANSWER = "org.eaji.app.ANSWER"; const val DECLINE = "org.eaji.app.DECLINE"
 
+        /** Ouvre Eaji en mode « appel décroché » : par-dessus l'écran verrouillé, la page décroche toute seule. */
+        fun answerIntent(c: Context, callId: String?): Intent = Intent(c, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra("go", "answer:" + (callId ?: ""))
+            .putExtra("answerCall", true)
+
         fun answer(c: Context) {
             val d = RingingService.currentCall
             RingingService.stop(c)
-            // Eaji s'ouvre sur la conversation : la page trouve l'appel (/api/calls/incoming) et décroche.
-            c.startActivity(Intent(c, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra("go", "answer:" + (d?.get("callId") ?: "")))
+            c.startActivity(answerIntent(c, d?.get("callId")))
         }
 
         fun decline(c: Context) {

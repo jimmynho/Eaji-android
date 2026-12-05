@@ -16,6 +16,12 @@ class NativeBridge(private val a: MainActivity) {
     @JavascriptInterface fun fcmToken(): String = Tokens.get(a) ?: ""
     /** Les notifications d'Eaji sont-elles autorisées dans les réglages du téléphone ? */
     @JavascriptInterface fun notificationsEnabled(): Boolean = NotificationManagerCompat.from(a).areNotificationsEnabled()
+    /** Appel terminé : Eaji ne reste pas affiché par-dessus l'écran verrouillé. */
+    @JavascriptInterface fun callEnded() { a.runOnUiThread { a.leaveLockedCallMode() } }
+    /** L'appel est-il affiché par-dessus l'écran verrouillé en ce moment ? */
+    @JavascriptInterface fun isLockedCall(): Boolean = a.lockedCall
+    /** « Trouver mes contacts » : lit le carnet (après explication + autorisation), résultat → événement « eaji-contacts ». */
+    @JavascriptInterface fun readContacts() { a.runOnUiThread { a.requestContacts() } }
     /** Ouvre Réglages → Applications → Eaji → Notifications (bouton « Activer » de la page). */
     @JavascriptInterface fun openNotificationSettings() {
         a.runOnUiThread {

@@ -2,17 +2,26 @@ package org.eaji.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.ContactsContract
+import android.provider.Settings
+import android.view.WindowManager
 import android.webkit.*
+import androidx.appcompat.app.AlertDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import org.eaji.app.call.RingingService
 import org.eaji.app.push.Tokens
 
 /**
@@ -43,7 +52,99 @@ class MainActivity : AppCompatActivity() {
         }
         if (ok.isEmpty()) req.deny() else req.grant(ok.toTypedArray())
     }
-    private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askFullScreenOnce() }
+    private val askContacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) sendContacts() else deliverContacts(null)
+    }
+
+    // ===== Appel décroché téléphone verrouillé : Eaji s'affiche par-dessus l'écran de verrouillage =====
+    @Volatile var lockedCall = false
+    private val lockHandler = Handler(Looper.getMainLooper())
+
+    @Suppress("DEPRECATION")
+    fun enterLockedCallMode() {
+        lockedCall = true
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+        else window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Sécurité : au plus 3 heures, même si la page ne prévient pas de la fin de l'appel.
+        lockHandler.removeCallbacksAndMessages(null)
+        lockHandler.postDelayed({ leaveLockedCallMode() }, 3 * 60 * 60 * 1000L)
+    }
+
+    /** Fin de l'appel : Eaji redevient une application normale ; si le téléphone est verrouillé, il reste verrouillé. */
+    @Suppress("DEPRECATION")
+    fun leaveLockedCallMode() {
+        if (!lockedCall) return
+        lockedCall = false
+        lockHandler.removeCallbacksAndMessages(null)
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false) }
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) moveTaskToBack(true)
+    }
+
+    /** « Répondre » touché sur l'écran d'appel ou la notification. */
+    private fun handleAnswer(i: Intent?) {
+        if (i?.getBooleanExtra("answerCall", false) != true) return
+        RingingService.stop(this)
+        enterLockedCallMode()
+    }
+
+    // ===== Android 14+ : l'écran d'appel plein écran demande une autorisation (une seule fois, avec explication) =====
+    private fun askFullScreenOnce() {
+        if (Build.VERSION.SDK_INT < 34) return
+        val nm = getSystemService(NotificationManager::class.java)
+        if (nm.canUseFullScreenIntent()) return
+        val prefs = getSharedPreferences("eaji", MODE_PRIVATE)
+        if (prefs.getBoolean("fsi_asked", false)) return
+        prefs.edit().putBoolean("fsi_asked", true).apply()
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.fsi_titre))
+            .setMessage(getString(R.string.fsi_texte))
+            .setPositiveButton(getString(R.string.autoriser)) { _, _ ->
+                try { startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName"))) }
+                catch (e: Exception) { try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e2: Exception) { } }
+            }
+            .setNegativeButton(getString(R.string.plus_tard), null)
+            .show()
+    }
+
+    // ===== Carnet de contacts : retrouver ses amis sur Eaji =====
+    fun requestContacts() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) { sendContacts(); return }
+        // Explication AVANT la demande d'Android (règle de Google Play sur les données personnelles).
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.contacts_titre))
+            .setMessage(getString(R.string.contacts_texte))
+            .setPositiveButton(getString(R.string.continuer)) { _, _ -> askContacts.launch(Manifest.permission.READ_CONTACTS) }
+            .setNegativeButton(getString(R.string.annuler)) { _, _ -> deliverContacts(null) }
+            .setOnCancelListener { deliverContacts(null) }
+            .show()
+    }
+
+    private fun sendContacts() {
+        Thread {
+            val list = org.json.JSONArray()
+            try {
+                contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                    null, null, null)?.use { c ->
+                    while (c.moveToNext() && list.length() < 3000) {
+                        val t = c.getString(1) ?: continue
+                        list.put(org.json.JSONObject().put("n", c.getString(0) ?: "").put("t", t))
+                    }
+                }
+            } catch (e: Exception) { /* carnet illisible : liste vide */ }
+            deliverContacts(list)
+        }.start()
+    }
+
+    /** Transmet le carnet à la page (null = refusé). Les numéros ne sont pas gardés par le serveur. */
+    private fun deliverContacts(list: org.json.JSONArray?) {
+        val detail = if (list == null) "{\"refused\":true}" else "{\"contacts\":$list}"
+        runOnUiThread { web.evaluateJavascript("window.dispatchEvent(new CustomEvent('eaji-contacts',{detail:$detail}))", null) }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,13 +192,15 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (web.canGoBack()) web.goBack() else finish() }
         })
-        if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) else askFullScreenOnce()
+        handleAnswer(intent)
         web.loadUrl(urlFor(intent))
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleAnswer(intent)
         val go = intent.getStringExtra("go")
         if (go != null) web.evaluateJavascript("window.openNotification && openNotification(${org.json.JSONObject.quote(go)})", null)
         else if (intent.data != null) web.loadUrl(urlFor(intent))
@@ -120,7 +223,7 @@ class MainActivity : AppCompatActivity() {
         runOnUiThread { web.evaluateJavascript("window.dispatchEvent(new CustomEvent('eaji-push',{detail:$json}))", null) }
     }
 
-    override fun onDestroy() { if (current === this) current = null; visible = false; super.onDestroy() }
+    override fun onDestroy() { lockHandler.removeCallbacksAndMessages(null); if (current === this) current = null; visible = false; super.onDestroy() }
 }
 
 object BuildConfigCompat {

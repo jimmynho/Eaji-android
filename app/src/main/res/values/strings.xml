@@ -6,4 +6,12 @@
     <string name="repondre">Répondre</string>
     <string name="refuser">Refuser</string>
     <string name="appel_manque">Appel manqué</string>
+    <string name="fsi_titre">Appels en plein écran</string>
+    <string name="fsi_texte">Pour voir les appels Eaji en plein écran, même téléphone verrouillé (comme WhatsApp), autorise « Notifications en plein écran » pour Eaji à l\'écran suivant.</string>
+    <string name="autoriser">Autoriser</string>
+    <string name="plus_tard">Plus tard</string>
+    <string name="contacts_titre">Trouver tes amis sur Eaji</string>
+    <string name="contacts_texte">Eaji va lire les numéros de téléphone de ton carnet de contacts pour te montrer lesquels de tes contacts sont déjà sur Eaji. Les numéros sont seulement comparés : ils ne sont pas gardés par Eaji ni partagés. Tu peux retirer cette autorisation à tout moment dans les réglages du téléphone.</string>
+    <string name="continuer">Continuer</string>
+    <string name="annuler">Annuler</string>
 </resources>
