@@ -7,7 +7,7 @@ name: Construire Eaji (.aab)
 on:
   workflow_dispatch:
     inputs:
-      version_code: { description: "Numéro de version (2, 3, 4…)", required: true, default: "2" }
+      version_code: { description: "Numéro de version (2, 3, 4…)", required: true, default: "3" }
       version_name: { description: "Nom de version", required: true, default: "2.0.0" }
 jobs:
   build:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.10.2" }
+        with: { gradle-version: "9.4.1" }
       - name: Fichier Firebase
         env: { GS: "${{ secrets.GOOGLE_SERVICES_JSON }}" }
         run: |
