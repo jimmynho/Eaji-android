@@ -7,12 +7,12 @@ if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google
 
 android {
     namespace = "org.eaji.app"
-    compileSdk = 35
+    compileSdk = 37
     defaultConfig {
         applicationId = "org.eaji.app"     // même nom de paquet que l'application TWA actuelle
         minSdk = 24
-        targetSdk = 35
-        versionCode = (System.getenv("EAJI_VERSION_CODE") ?: "2").toInt()   // TWA = 1 → native = 2
+        targetSdk = 37
+        versionCode = (System.getenv("EAJI_VERSION_CODE") ?: "3").toInt()   // TWA = 1 → native = 2, 3…
         versionName = System.getenv("EAJI_VERSION_NAME") ?: "2.0.0"
     }
     // Clé de signature : uniquement dans les Secrets GitHub de Jimmy (jamais dans le dépôt).
@@ -29,13 +29,21 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 : réduit les bibliothèques et crée le fichier de désobscurcissement (mis dans le .aab).
+            // Le code d'Eaji lui-même est gardé tel quel (voir proguard-rules.pro).
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Symboles du code natif joints au .aab (avertissement Play Console).
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             if (System.getenv("EAJI_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
     lint { checkReleaseBuilds = false; abortOnError = false }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
 dependencies {
