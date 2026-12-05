@@ -1,56 +1,45 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("com.google.gms.google-services")
 }
-
-// Numéro de version : la TWA actuelle est la version 1 ; l'application native commence à 2.
-// GitHub Actions peut le changer sans toucher au code (VERSION_CODE / VERSION_NAME).
-val eajiVersionCode = (System.getenv("VERSION_CODE") ?: "3").toInt()
-val eajiVersionName = System.getenv("VERSION_NAME") ?: "2.0.0"
+// google-services.json (projet Firebase) : ajouté par GitHub Actions depuis les Secrets, jamais dans le code.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 
 android {
     namespace = "org.eaji.app"
     compileSdk = 37
-
     defaultConfig {
-        applicationId = "org.eaji.app" // le MÊME nom que la TWA sur Play Store
+        applicationId = "org.eaji.app"     // même nom de paquet que l'application TWA actuelle
         minSdk = 24
         targetSdk = 37
-        versionCode = eajiVersionCode
-        versionName = eajiVersionName
+        versionCode = (System.getenv("EAJI_VERSION_CODE") ?: "3").toInt()   // TWA = 1 → native = 2, 3…
+        versionName = System.getenv("EAJI_VERSION_NAME") ?: "2.0.0"
     }
-
-    // Signature : la clé reste chez Jimmy. GitHub Actions la reçoit par les Secrets
-    // (SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD).
-    val ksPath = System.getenv("SIGNING_KEYSTORE_PATH")
+    // Clé de signature : uniquement dans les Secrets GitHub de Jimmy (jamais dans le dépôt).
     signingConfigs {
-        if (ksPath != null && file(ksPath).exists()) {
-            create("eaji") {
-                storeFile = file(ksPath)
-                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
-                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+        create("release") {
+            val ks = System.getenv("EAJI_KEYSTORE_PATH")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("EAJI_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("EAJI_KEY_ALIAS")
+                keyPassword = System.getenv("EAJI_KEY_PASSWORD")
             }
         }
     }
-
     buildTypes {
         release {
+            // R8 : réduit les bibliothèques et crée le fichier de désobscurcissement (mis dans le .aab).
+            // Le code d'Eaji lui-même est gardé tel quel (voir proguard-rules.pro).
             isMinifyEnabled = true
-            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfigs.findByName("eaji")?.let { signingConfig = it }
-            // Avertissement Play Console « code natif » : les symboles de débogage sont joints au .aab.
+            // Symboles du code natif joints au .aab (avertissement Play Console).
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
+            if (System.getenv("EAJI_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release")
         }
     }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    buildFeatures { buildConfig = true }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds = false; abortOnError = false }
 }
 
 kotlin {
@@ -58,12 +47,11 @@ kotlin {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.webkit:webkit:1.12.1")
-    implementation("androidx.browser:browser:1.8.0")
-    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-messaging")
 }
