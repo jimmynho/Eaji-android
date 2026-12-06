@@ -57,6 +57,7 @@ class RingingService : Service() {
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
         else startForeground(NOTIF_ID, n)
         startRinging()
+        openCallScreen()
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ stopAsMissed(this, d + mapOf("title" to getString(R.string.appel_manque),
             "body" to "${d["callerName"] ?: "Quelqu'un"} a essayé de t'appeler.")) }, RING_FOR_MS)
@@ -92,6 +93,19 @@ class RingingService : Service() {
             .setContentIntent(full)
             .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, decline, answer))
             .build()
+    }
+
+    /**
+     * Ouvre l'écran d'appel tout de suite, téléphone verrouillé OU déverrouillé.
+     * Android ne le permet qu'aux applications autorisées à « s'afficher par-dessus les autres » ;
+     * sinon, c'est la notification plein écran (verrouillé) ou le bandeau (déverrouillé) qui prend le relais.
+     */
+    private fun openCallScreen() {
+        if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) return
+        try {
+            startActivity(Intent(this, IncomingCallActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
+        } catch (e: Exception) { /* refusé par le téléphone : la notification d'appel reste */ }
     }
 
     @Suppress("DEPRECATION")

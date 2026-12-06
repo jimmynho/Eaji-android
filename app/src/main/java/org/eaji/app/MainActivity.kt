@@ -52,7 +52,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (ok.isEmpty()) req.deny() else req.grant(ok.toTypedArray())
     }
-    private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askFullScreenOnce() }
+    private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askCallSettingsOnce() }
     private val askContacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) sendContacts() else deliverContacts(null)
     }
@@ -91,14 +91,40 @@ class MainActivity : AppCompatActivity() {
         enterLockedCallMode()
     }
 
-    // ===== Android 14+ : l'écran d'appel plein écran demande une autorisation (une seule fois, avec explication) =====
+    // ===== Réglages nécessaires aux appels (demandés une fois chacun, avec explication, au retour dans Eaji) =====
+    // 1. « Afficher par-dessus les autres applications » : l'écran d'appel s'ouvre tout seul, verrouillé ou non.
+    // 2. Android 14+ : « Notifications en plein écran ».
+    private var callDialogOpen = false
+    private fun askCallSettingsOnce() {
+        if (callDialogOpen || isFinishing) return
+        val prefs = getSharedPreferences("eaji", MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this) && !prefs.getBoolean("overlay_asked_v2", false)) {
+            prefs.edit().putBoolean("overlay_asked_v2", true).apply()
+            callDialogOpen = true
+            AlertDialog.Builder(this)
+                .setTitle(getString(R.string.overlay_titre))
+                .setMessage(getString(R.string.overlay_texte))
+                .setPositiveButton(getString(R.string.autoriser)) { _, _ ->
+                    try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+                    catch (e: Exception) { try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e2: Exception) { } }
+                }
+                .setNegativeButton(getString(R.string.plus_tard), null)
+                .setOnDismissListener { callDialogOpen = false }
+                .show()
+            return
+        }
+        askFullScreenOnce()
+    }
+
+    // Android 14+ : l'écran d'appel plein écran demande une autorisation (une seule fois, avec explication)
     private fun askFullScreenOnce() {
         if (Build.VERSION.SDK_INT < 34) return
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.canUseFullScreenIntent()) return
         val prefs = getSharedPreferences("eaji", MODE_PRIVATE)
-        if (prefs.getBoolean("fsi_asked", false)) return
-        prefs.edit().putBoolean("fsi_asked", true).apply()
+        if (prefs.getBoolean("fsi_asked_v2", false)) return
+        prefs.edit().putBoolean("fsi_asked_v2", true).apply()
+        callDialogOpen = true
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.fsi_titre))
             .setMessage(getString(R.string.fsi_texte))
@@ -107,6 +133,7 @@ class MainActivity : AppCompatActivity() {
                 catch (e: Exception) { try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e2: Exception) { } }
             }
             .setNegativeButton(getString(R.string.plus_tard), null)
+            .setOnDismissListener { callDialogOpen = false }
             .show()
     }
 
@@ -192,7 +219,7 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (web.canGoBack()) web.goBack() else finish() }
         })
-        if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) else askFullScreenOnce()
+        if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) else askCallSettingsOnce()
         handleAnswer(intent)
         web.loadUrl(urlFor(intent))
     }
@@ -214,7 +241,11 @@ class MainActivity : AppCompatActivity() {
         return HOME
     }
 
-    override fun onResume() { super.onResume(); visible = true }
+    override fun onResume() {
+        super.onResume(); visible = true
+        // Retour des réglages : on propose le réglage suivant (une seule fois chacun).
+        if (!lockedCall) web.postDelayed({ askCallSettingsOnce() }, 800)
+    }
     override fun onPause() { visible = false; super.onPause() }
 
     /** Notification reçue pendant qu'Eaji est ouvert : transmise à la page (événement « eaji-push »). */

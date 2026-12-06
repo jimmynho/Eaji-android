@@ -13,5 +13,7 @@
     <string name="contacts_titre">Trouver tes amis sur Eaji</string>
     <string name="contacts_texte">Eaji va lire les numéros de téléphone de ton carnet de contacts pour te montrer lesquels de tes contacts sont déjà sur Eaji. Les numéros sont seulement comparés : ils ne sont pas gardés par Eaji ni partagés. Tu peux retirer cette autorisation à tout moment dans les réglages du téléphone.</string>
     <string name="continuer">Continuer</string>
+    <string name="overlay_titre">Appels Eaji en plein écran</string>
+    <string name="overlay_texte">Pour qu\'un appel Eaji s\'ouvre tout de suite en plein écran avec Répondre / Refuser, même quand tu utilises ton téléphone ou qu\'il est verrouillé, active « Afficher par-dessus les autres applications » pour Eaji à l\'écran suivant.</string>
     <string name="annuler">Annuler</string>
 </resources>
