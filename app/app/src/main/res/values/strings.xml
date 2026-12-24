@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Eaji</string>
+    <string name="canal_appels">Appels</string>
+    <string name="canal_notifs">Notifications</string>
+    <string name="repondre">Répondre</string>
+    <string name="refuser">Refuser</string>
+    <string name="appel_manque">Appel manqué</string>
+    <string name="fsi_titre">Appels en plein écran</string>
+    <string name="fsi_texte">Pour voir les appels Eaji en plein écran, même téléphone verrouillé (comme WhatsApp), autorise « Notifications en plein écran » pour Eaji à l\'écran suivant.</string>
+    <string name="autoriser">Autoriser</string>
+    <string name="plus_tard">Plus tard</string>
+    <string name="contacts_titre">Trouver tes amis sur Eaji</string>
+    <string name="contacts_texte">Eaji va lire les numéros de téléphone de ton carnet de contacts pour te montrer lesquels de tes contacts sont déjà sur Eaji. Les numéros sont seulement comparés : ils ne sont pas gardés par Eaji ni partagés. Tu peux retirer cette autorisation à tout moment dans les réglages du téléphone.</string>
+    <string name="continuer">Continuer</string>
+    <string name="overlay_titre">Appels Eaji en plein écran</string>
+    <string name="overlay_texte">Pour qu\'un appel Eaji s\'ouvre tout de suite en plein écran avec Répondre / Refuser, même quand tu utilises ton téléphone ou qu\'il est verrouillé, active « Afficher par-dessus les autres applications » pour Eaji à l\'écran suivant.</string>
+    <string name="annuler">Annuler</string>
+    <string name="canal_en_cours">Communication en cours</string>
+    <string name="en_communication">En communication</string>
+    <string name="appelle_aussi">t\'appelle aussi : touche « Répondre » pour l\'ajouter à ton appel.</string>
+    <string name="rappeler">Rappeler</string>
+    <string name="message">Message</string>
+    <string name="marquer_lu">Marquer comme lu</string>
+    <string name="ecris_reponse">Écris ta réponse…</string>
+    <string name="moi">Moi</string>
+    <string name="envoi">Envoi…</string>
+    <string name="envoye">✓ Envoyé</string>
+    <string name="pas_envoye">⚠️ Pas envoyé : réseau faible</string>
+    <string name="reessayer">Réessayer</string>
+    <string name="ouvre_pour_repondre">⚠️ Pas envoyé : ouvre Eaji pour répondre</string>
+</resources>
