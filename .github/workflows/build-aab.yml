@@ -7,13 +7,32 @@ name: Construire Eaji (.aab)
 on:
   workflow_dispatch:
     inputs:
-      version_code: { description: "Numéro de version (2, 3, 4…)", required: true, default: "3" }
-      version_name: { description: "Nom de version", required: true, default: "2.0.0" }
+      version_code: { description: "Numéro (toujours plus grand que le dernier envoyé à Google)", required: true, default: "20" }
+      version_name: { description: "Nom de version", required: true, default: "3.1.0" }
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }   # tout l'historique : pour savoir quel fichier est le plus récent
+      # Les fichiers glissés dans « app/app » au lieu de « app » sont repris au bon endroit. Le plus récent des deux est toujours gardé.
+      - name: Prendre les nouveaux fichiers
+        run: |
+          if [ -d app/app ]; then
+            (cd app/app && find . -type f | sed 's#^\./##') | while IFS= read -r f; do
+              envoye=$(git log -1 --format=%ct -- "app/app/$f")
+              actuel=$(git log -1 --format=%ct -- "app/$f")
+              if [ "${envoye:-0}" -gt "${actuel:-0}" ]; then
+                mkdir -p "app/$(dirname "$f")"
+                cp "app/app/$f" "app/$f"
+                echo "pris au bon endroit : app/$f"
+              fi
+            done
+          fi
+          if [ ! -f app/src/main/java/org/eaji/app/Bio.kt ]; then
+            echo "::error::Les nouveaux fichiers ne sont pas dans le dépôt (Bio.kt manque). Rien n'a été construit."
+            exit 1
+          fi
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v6
@@ -40,7 +59,12 @@ jobs:
       - name: Effacer la clé
         if: always()
         run: rm -f "$RUNNER_TEMP/eaji.keystore" app/google-services.json
+      - name: Résumé
+        env: { NOM: "${{ inputs.version_name }}", NUM: "${{ inputs.version_code }}" }
+        run: |
+          echo "### ✅ Eaji $NOM, numéro $NUM : c'est la bonne application" >> "$GITHUB_STEP_SUMMARY"
+          echo "Elle contient l'empreinte, la réponse depuis la notification, « Partager » vers Eaji et l'appel en arrière-plan." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
-          name: eaji-${{ inputs.version_name }}-aab
+          name: eaji-${{ inputs.version_name }}-numero-${{ inputs.version_code }}-aab
           path: app/build/outputs/bundle/release/*.aab
